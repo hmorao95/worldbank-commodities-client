@@ -1,6 +1,10 @@
 # worldbank-commodities
+*This project is independent and not affiliated with or endorsed by the World Bank.*
+*It was built to make research data extraction from the World Bank less burdensome and more reproducible: every request is rate-limited and logged.*
 
 [![PyPI](https://img.shields.io/pypi/v/worldbank-commodities.svg)](https://pypi.org/project/worldbank-commodities/)
+[![Downloads](https://static.pepy.tech/badge/worldbank-commodities/month)](https://pepy.tech/projects/worldbank-commodities)
+[![GitHub release](https://img.shields.io/github/v/release/hmorao95/worldbank-commodities-client)](https://github.com/hmorao95/worldbank-commodities-client/releases)
 [![Docs](https://github.com/hmorao95/worldbank-commodities-client/actions/workflows/docs.yml/badge.svg)](https://github.com/hmorao95/worldbank-commodities-client/actions/workflows/docs.yml)
 [![CI](https://github.com/hmorao95/worldbank-commodities-client/actions/workflows/ci.yml/badge.svg)](https://github.com/hmorao95/worldbank-commodities-client/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
