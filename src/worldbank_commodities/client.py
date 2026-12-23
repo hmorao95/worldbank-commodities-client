@@ -761,7 +761,9 @@ class WorldBankCommodities:
         # Slice off the data block and turn its first column into real dates.
         data = raw.iloc[data_row:]
         period = self._parse_period(data.iloc[:, 0], freq)
-        long = self._assemble_long(data, period, series, value_cols, freq)
+        long = self._assemble_long(
+            data, period, series, value_cols, freq, zero_is_missing=kind != "indices"
+        )
 
         _log.info(
             "Parsed %d rows of %d series from sheet %r", len(long), len(series), sheet
@@ -862,6 +864,8 @@ class WorldBankCommodities:
         commodities: list[Commodity],
         value_cols: list[int],
         freq: str,
+        *,
+        zero_is_missing: bool = False,
     ) -> pd.DataFrame:
         """
         This method builds the tidy long DataFrame from the parsed data block.
@@ -884,6 +888,9 @@ class WorldBankCommodities:
                 ``data``.
             freq (str): The frequency being parsed; ``"monthly"`` adds the
                 ``mdates`` column.
+            zero_is_missing (bool): Drop zeros like the "not available" tokens.
+                For price sheets, where the World Bank has left some missing
+                months as 0 and no price is really 0.
 
         Returns:
             pd.DataFrame: A long DataFrame with columns
@@ -894,6 +901,8 @@ class WorldBankCommodities:
         values = data.iloc[:, value_cols].copy()
         values.columns = [c.name for c in commodities]
         values = values.apply(_to_numeric)
+        if zero_is_missing:
+            values = values.mask(values == 0)
 
         # Attach the parsed dates as the index, then drop rows whose period label
         # failed to parse (blank or footnote rows at the bottom of the sheet).
@@ -969,7 +978,8 @@ class WorldBankCommodities:
         (Energy, Agriculture, ...), one definition per commodity. This parses it
         into a tidy table. The ``commodity`` column is a best-effort label taken
         from the start of each definition, so treat it as a hint rather than a
-        key that necessarily matches :meth:`list_commodities`.
+        key that necessarily matches :meth:`list_commodities`. The notes below
+        the definitions (replaced series, corrections by edition) are left out.
 
         Args:
             freq (str): Which workbook to read (the Description sheet is shared).
@@ -992,6 +1002,10 @@ class WorldBankCommodities:
         for i in range(len(raw)):
             label = "" if pd.isna(raw.iloc[i, 0]) else str(raw.iloc[i, 0]).strip()
             text = "" if pd.isna(raw.iloc[i, 1]) else str(raw.iloc[i, 1]).strip()
+            if text.lower().startswith("denotes "):
+                # The legend ("* denotes forecast series") ends the definitions;
+                # the rows below it are notes, not series.
+                break
             if not text:
                 # A lone category name in column 0 starts a new group.
                 if label and label.lower() not in skip:
@@ -1060,7 +1074,9 @@ class WorldBankCommodities:
         This method fetches commodity prices, optionally filtered by name and date range.
 
         Returns the full history for the chosen frequency by default, narrowed by
-        any commodity and date filters supplied. The result is tidy (one row per
+        any commodity and date filters supplied. Months without a price have no
+        row; that includes cells the workbook holds as 0, which the World Bank
+        has used by mistake for a missing price. The result is tidy (one row per
         observation) unless ``wide`` is requested, in which case it is pivoted to
         one column per commodity.
 
@@ -1517,6 +1533,10 @@ class WorldBankCommodities:
         monthly therefore keeps recently published months correct rather than
         frozen at their first, preliminary value.
 
+        A price of 0 stands for a missing price and is never fetched, but files
+        written by version 0.11.1 or earlier can hold some. They are kept, with
+        a warning in the log: delete those rows.
+
         Note:
             This operates on the tidy *long* format
             (``[date, commodity, price, unit]``); it is not intended for wide
@@ -1561,6 +1581,15 @@ class WorldBankCommodities:
         # Load the prior history (this also guards against a wrong-shaped file)
         # and work out which fresh rows are new or revised.
         existing = self._coerce_long(path, value_col)
+        zeros = int((existing[value_col] == 0).sum())
+        if zeros:
+            # Version 0.11.1 and earlier stored the workbook's zeros. Stored
+            # history is never removed here, so say what to do about them.
+            _log.warning(
+                "%s holds %d rows with a price of 0, which are missing prices; delete them",
+                path,
+                zeros,
+            )
         changed = self._select_new(fresh, existing, value_col=value_col)
         if changed.empty:
             # Already up to date; leave the file untouched.

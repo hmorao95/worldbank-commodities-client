@@ -91,6 +91,18 @@ wb.update_csv("commodities_tidy.csv", freq="monthly", tidy=True)  # tidy file
 missing = wb.new_observations(existing_frame, freq="monthly")
 ```
 
+Prices the workbook holds as 0 are missing prices and are left out. Files written
+by version 0.11.1 or earlier can hold such zeros. `update_csv` keeps stored rows
+and logs a warning; delete them once (the column is `value` in a tidy file):
+
+```python
+import pandas as pd
+
+prices = pd.read_csv("commodities_monthly.csv", dtype=str)
+prices = prices[pd.to_numeric(prices["price"]) != 0]
+prices.to_csv("commodities_monthly.csv", index=False)
+```
+
 ## Indices and descriptions
 
 ```python

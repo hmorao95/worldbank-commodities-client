@@ -436,6 +436,11 @@ The `to_*` writers forward `**kwargs` to `get_prices` (`freq`, `commodities`,
 price, unit]`, plus `mdates` for the monthly frequency. With `change="mom"` or
 `"yoy"` the values are percentage changes and the unit is `%`.
 
+A period without a price has no row. That includes prices the workbook holds as
+0: the World Bank has published some missing prices that way (Thai 25% rice,
+March to June 2008, in the December 2026 edition). Index values are kept as they
+are.
+
 ## Incremental updates
 
 `update_csv()` (CLI: `update-csv`) keeps a long-format CSV current without
@@ -459,6 +464,18 @@ are not supported for incremental merging.
 With `tidy=True` the file is kept in the [tidy shape](#tidy-output) (same
 `(commodity, date)` key); use the same setting on every run. Keys are
 compared as text, so the CSV round-trip never makes stored rows look new.
+
+Files written by version 0.11.1 or earlier can hold missing prices as 0.
+`update_csv()` keeps stored rows, so it logs a warning instead of removing them.
+Delete them once (the column is `value` in a tidy file):
+
+```python
+import pandas as pd
+
+prices = pd.read_csv("commodities_monthly.csv", dtype=str)
+prices = prices[pd.to_numeric(prices["price"]) != 0]
+prices.to_csv("commodities_monthly.csv", index=False)
+```
 
 ### Just the delta, in memory
 
