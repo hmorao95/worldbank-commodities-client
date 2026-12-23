@@ -11,6 +11,7 @@ import pandas as pd  # For building workbooks and checking frames
 import pytest  # For fixtures, monkeypatching and expected errors
 
 from helpers import (
+    FAKE_COLUMNS,  # For the names and units of the synthetic series
     TIDY_PRICE_COLUMNS,  # For the expected tidy column order
     assert_formulas_are_text,  # For checking that formulas stay text
     assert_tidy,  # For checking the tidy shape
@@ -192,6 +193,125 @@ def test_describe(client: WorldBankCommodities) -> None:
         "Coal (Australia)",
         "Cocoa (ICCO)",
     ]
+
+
+def test_describe_leaves_out_the_notes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """This function checks that the legend and the notes below it are not listed, while marked series are."""
+    rows: list[list[object]] = [
+        ["World Bank Commodity Price Data (The Pink Sheet)", None],
+        ["Series Description", None],
+        ["Other food", None],
+        ["   *, **", "Beef (New Zealand), chemical lean"],
+        ["   **", "Lamb (New Zealand), frozen"],
+        [None, None],
+        ["Precious Metals", None],
+        ["   *", "Gold, spot average of daily rates"],
+        [None, None],
+        [None, None],
+        ["   *", "denotes forecast series"],
+        ["   **", "Rubber TSR20 replaces Rubber RSS3"],
+        [None, "Beef, replacement series from January 2024"],
+        [None, None],
+        ["Updated as of: December 2, 2026", None],
+    ]
+    buffer = io.BytesIO()
+    pd.DataFrame(rows).to_excel(
+        buffer, sheet_name="Description", header=False, index=False
+    )
+    monkeypatch.setattr(
+        WorldBankCommodities, "_download_workbook", lambda *_a: buffer.getvalue()
+    )
+    frame = WorldBankCommodities().describe()
+    assert list(zip(frame["group"], frame["commodity"], strict=True)) == [
+        ("Other food", "Beef (New Zealand)"),
+        ("Other food", "Lamb (New Zealand)"),
+        ("Precious Metals", "Gold"),
+    ]
+
+
+def _zero_workbook(freq: str) -> bytes:
+    """This function builds a workbook whose second period is 0 for European gas and for the energy index."""
+    prices, indices, periods = {
+        "monthly": (
+            "Monthly Prices",
+            "Monthly Indices",
+            ["1960M01", "1960M02", "1960M03", "1960M04"],
+        ),
+        "annual": (
+            "Annual Prices (Nominal)",
+            "Annual Indices (Nominal)",
+            ["1960", "1961", "1962", "1963"],
+        ),
+        "annual_real": (
+            "Annual Prices (Real)",
+            "Annual Indices (Real)",
+            ["1960", "1961", "1962", "1963"],
+        ),
+    }[freq]
+    title = ["World Bank Commodity Price Data (The Pink Sheet)", None, None]
+    names = [name for name, _ in FAKE_COLUMNS]
+    units = [unit for _, unit in FAKE_COLUMNS]
+    values = [[10.0, 1.0], [11.0, 0], [12.0, 2.0], [13.0, 3.0]]
+    data = [[p, *v] for p, v in zip(periods, values, strict=True)]
+    index_data = [[p, v, 90.0] for p, v in zip(periods, [1, 0, 2, 3], strict=True)]
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+        for sheet, rows in (
+            (prices, [title, [None, *names], [None, *units], *data]),
+            (indices, [title, [None, "Energy", "Non-energy"], *index_data]),
+        ):
+            pd.DataFrame(rows).to_excel(
+                writer, sheet_name=sheet, header=False, index=False
+            )
+    return buffer.getvalue()
+
+
+@pytest.fixture
+def zero_client(monkeypatch: pytest.MonkeyPatch) -> WorldBankCommodities:
+    """This function returns a client on workbooks that hold a missing price as 0."""
+    monkeypatch.setattr(
+        WorldBankCommodities, "_download_workbook", lambda _self, f: _zero_workbook(f)
+    )
+    return WorldBankCommodities()
+
+
+@pytest.mark.parametrize("freq", ["monthly", "annual", "annual_real"])
+def test_a_price_of_zero_is_missing(
+    zero_client: WorldBankCommodities, freq: str
+) -> None:
+    """This function checks that a 0 on a price sheet has no row and gives no change; an index of 0 stays."""
+    gas = zero_client.get_prices(freq, commodities="Natural gas, Europe")
+    assert gas["price"].tolist() == [1.0, 2.0, 3.0]
+    change = zero_client.get_prices(
+        freq, commodities="Natural gas, Europe", change="mom"
+    )
+    assert change["price"].tolist() == [pytest.approx(50.0)]
+    energy = zero_client.get_indices(freq, indices="Energy")
+    assert energy["value"].tolist() == [1.0, 0.0, 2.0, 3.0]
+
+
+@pytest.mark.parametrize("tidy", [False, True])
+def test_update_csv_warns_about_stored_zeros(
+    zero_client: WorldBankCommodities,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    *,
+    tidy: bool,
+) -> None:
+    """This function checks that no zero is added, and that stored ones are kept with a warning."""
+    path = tmp_path / "prices.csv"
+    fresh = zero_client.update_csv(path, tidy=tidy)
+    column = "value" if tidy else "price"
+    assert (fresh[column] != 0).all()
+    assert zero_client.update_csv(path, tidy=tidy).empty
+    assert "price of 0" not in caplog.text
+    zero = fresh.iloc[[0]].assign(date="1959-12-01")
+    zero[column] = 0.0
+    zero.to_csv(path, mode="a", header=False, index=False)
+    before = path.read_bytes()
+    assert zero_client.update_csv(path, tidy=tidy).empty
+    assert "holds 1 rows with a price of 0" in caplog.text
+    assert path.read_bytes() == before
 
 
 def test_annual_has_no_mdates(client: WorldBankCommodities) -> None:

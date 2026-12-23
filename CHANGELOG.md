@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Fixed
+
+- A price the workbook holds as 0 is now treated as missing, on the monthly and
+  both annual price sheets. The December 2026 edition has 0 for Thai 25% rice in
+  March to June 2008, where other editions have the missing mark.
+  `get_prices`, the `to_*` writers and `update_csv` returned them as prices of
+  0, and `change` gave falls of 100% and infinite rises. Index sheets are
+  unchanged. A CSV that already holds such zeros keeps them, and `update_csv`
+  now logs a warning about it: delete the rows with a price of 0 (see
+  "Incremental updates" in the README).
+- `describe` no longer returns the notes below the definitions (such as
+  "denotes forecast series" or "Beef, replacement series from January 2024") as
+  series in the Precious Metals group: 26 of 107 rows in the December 2026
+  edition.
+
 ### Changed
 
 - Every import carries a comment on what the module uses it for, and every
