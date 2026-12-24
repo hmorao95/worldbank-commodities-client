@@ -36,7 +36,7 @@ from worldbank_commodities.models import (
 )
 
 #: The package version (kept equal to pyproject.toml and CITATION.cff).
-__version__ = "0.11.1"
+__version__ = "0.11.2"
 
 __all__ = [
     "RATE_LIMIT",

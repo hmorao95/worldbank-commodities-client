@@ -10,8 +10,8 @@ authors:
   - family-names: "Morão"
     given-names: "Hugo"
     email: "132693995+hmorao95@users.noreply.github.com"
-version: "0.11.1"
-date-released: "2026-12-14"
+version: "0.11.2"
+date-released: "2026-12-24"
 license: MIT
 repository-code: "https://github.com/hmorao95/worldbank-commodities-client"
 url: "https://github.com/hmorao95/worldbank-commodities-client"
