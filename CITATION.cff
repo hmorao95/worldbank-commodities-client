@@ -10,6 +10,7 @@ authors:
   - family-names: "Morão"
     given-names: "Hugo"
     email: "132693995+hmorao95@users.noreply.github.com"
+    orcid: "https://orcid.org/0000-0002-6601-3061"
 version: "0.11.2"
 date-released: "2026-12-24"
 license: MIT

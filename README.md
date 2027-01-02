@@ -2,7 +2,6 @@
 *This project is independent and not affiliated with or endorsed by the World Bank.*
 *It was built to make research data extraction from the World Bank less burdensome and more reproducible: every request is rate-limited and logged.*
 
-[![PyPI](https://img.shields.io/pypi/v/worldbank-commodities.svg)](https://pypi.org/project/worldbank-commodities/)
 [![Downloads](https://static.pepy.tech/badge/worldbank-commodities/month)](https://pepy.tech/projects/worldbank-commodities)
 [![GitHub release](https://img.shields.io/github/v/release/hmorao95/worldbank-commodities-client)](https://github.com/hmorao95/worldbank-commodities-client/releases)
 [![Docs](https://github.com/hmorao95/worldbank-commodities-client/actions/workflows/docs.yml/badge.svg)](https://github.com/hmorao95/worldbank-commodities-client/actions/workflows/docs.yml)
@@ -12,8 +11,6 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Checked with mypy](https://img.shields.io/badge/mypy-checked-2a6db2.svg)](https://mypy-lang.org/)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
-[![zizmor](https://img.shields.io/badge/%F0%9F%8C%88-zizmor-white?labelColor=white)](https://zizmor.sh/)
-[![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-orange.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 A small, dependency-light Python wrapper around the World Bank "Pink Sheet"
