@@ -92,7 +92,7 @@ def _to_tidy(long: pd.DataFrame, *, dim: str) -> pd.DataFrame:
             dim: long[dim].astype("string"),
             "value": pd.to_numeric(long[value_col], errors="coerce").astype("float64"),
             # A blank unit string carries no information, so treat it as missing.
-            "unit": unit.mask(unit == ""),
+            "unit": unit.mask(unit.eq("")),
         }
     )
     return tidy.sort_values([dim, "date"], kind="stable").reset_index(drop=True)
