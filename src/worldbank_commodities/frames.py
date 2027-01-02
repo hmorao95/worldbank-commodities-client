@@ -85,13 +85,14 @@ def _to_tidy(long: pd.DataFrame, *, dim: str) -> pd.DataFrame:
         ``unit`` (string, ``<NA>`` when blank), sorted by ``dim`` then date.
     """
     value_col = "price" if "price" in long.columns else "value"
+    unit = long["unit"].astype("string")
     tidy = pd.DataFrame(
         {
             "date": pd.to_datetime(long["date"]).astype("datetime64[ns]"),
             dim: long[dim].astype("string"),
             "value": pd.to_numeric(long[value_col], errors="coerce").astype("float64"),
             # A blank unit string carries no information, so treat it as missing.
-            "unit": long["unit"].astype("string").replace("", pd.NA),
+            "unit": unit.mask(unit.eq("")),
         }
     )
     return tidy.sort_values([dim, "date"], kind="stable").reset_index(drop=True)
